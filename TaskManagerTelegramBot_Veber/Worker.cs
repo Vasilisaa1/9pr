@@ -113,17 +113,7 @@ namespace TaskManagerTelegramBot_Veber
                 }
             }
         }
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-        {
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Worker running at: {time}", DateTimeOffset.Now);
-                }
-                await Task.Delay(1000, stoppingToken);
-            }
-        }
+        
         private void GetMessages(Message message)
         {
            
@@ -216,6 +206,38 @@ namespace TaskManagerTelegramBot_Veber
         {
             Console.WriteLine("Ошибка: " + exception.Message);
         }
+        public async void Tick(object obj)
+        {
+            string TimeNow = DateTime.Now.ToString("HH:mm dd.MM.yyyy");
+            foreach (Users User in Users)
+            {
+                for (int i = 0; i < User.Events.Count; i++)
+                {
+                    if (User.Events[i].Time.ToString("HH:mm dd.MM.yyyy") != TimeNow) continue;
 
+                    await TelegramBotClient.SendMessage(
+                        User.IdUser,                    
+                        "Напоминание: " + User.Events[i].Message 
+                    );
+
+               
+                    User.Events.Remove(User.Events[i]);
+                }
+            }
+        }
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        {
+            TelegramBotClient = new TelegramBotClient(Token);
+            TelegramBotClient.StartReceiving(
+                HandleUpdateAsync,          
+                HandleErrorAsync,             
+                null,
+                new CancellationTokenSource().Token 
+            );
+
+            TimerCallback TimerCallback = new TimerCallback(Tick);
+            
+            Timer = new Timer(TimerCallback, 0, 0, 60 * 1000);
+        }
     }
 }
