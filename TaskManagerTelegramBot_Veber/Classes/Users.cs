@@ -9,12 +9,17 @@ namespace TaskManagerTelegramBot_Veber.Classes
 {
     public class Users
     {
+
+        public long ChatId { get; set; }
+        public int Id { get; set; }
         public long IdUser { get; set; }
         public List<Events> Events { get; set; }
+
         public Users(long idUser)
         {
             IdUser = idUser;
             Events = new List<Events>();
         }
+
     }
 }
