@@ -5,6 +5,7 @@ using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using Telegram.Bot.Types.ReplyMarkups;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace TaskManagerTelegramBot_Veber
 {
@@ -124,11 +125,7 @@ namespace TaskManagerTelegramBot_Veber
             string messageUser = message.Text;
 
             await SaveToDatabaseAsync(idUser, messageUser, message.Chat.Username);
-            if (message.Text.StartsWith("/"))
-            {
-                string cmd = message.Text.Split(' ')[0].ToLower();
-                Command(message.Chat.Id, cmd);
-            }
+               if (message.Text.Contains("/")) Command(message.Chat.Id, message.Text);
             else if (message.Text.Equals("Удалить все задачи"))
             {
 
@@ -246,6 +243,36 @@ namespace TaskManagerTelegramBot_Veber
         }
         private async Task SaveToDatabaseAsync(long userId, string message, string username)
         {
+            string trimmedMessage = message.Trim().ToLower();
+
+            // Список команд, которые не нужно сохранять
+            List<string> commandsToIgnore = new List<string>
+        {
+            "/start",
+            "/creat_task",
+            "/list_tasks",
+         
+            "удалить все задачи"
+        };
+
+            // Проверяем, является ли сообщение командой из списка игнорируемых
+            bool isCommandToIgnore = false;
+            foreach (var command in commandsToIgnore)
+            {
+                if (trimmedMessage == command.ToLower())
+                {
+                    isCommandToIgnore = true;
+                    break;
+                }
+            }
+
+            // Также игнорируем любые сообщения, начинающиеся с "/"
+            if (trimmedMessage.StartsWith("/") || isCommandToIgnore)
+            {
+                Console.WriteLine($"Команда {message} пропущена при сохранении в БД");
+                return;
+            }
+
             try
             {
                 using (var db = new DBconection())
@@ -259,6 +286,7 @@ namespace TaskManagerTelegramBot_Veber
 
                     await db.Events.AddAsync(ev);
                     await db.SaveChangesAsync();
+
                     Console.WriteLine($"Сохранено в БД: {message}");
                 }
             }
